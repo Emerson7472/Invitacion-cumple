@@ -163,7 +163,7 @@
       <div class="space-y-1.5">
         <div class="flex items-start justify-between gap-2">
           <h1 id="event-title" class="font-serif-display italic text-[32px] sm:text-[36px] leading-[1.12] text-[#1F2421]">
-            Cumpleaños de Sofía
+            Cumpleaños de Aracelis Disla
           </h1>
         </div>
 
@@ -1060,6 +1060,90 @@
       document.getElementById("modal-guests-sub").textContent = t.totalGoing(totalPeople);
     }
 
+    const SHEET_CSV_URL = "PEGA_AQUI_TU_URL_CSV_PUBLICADA";
+
+function parseCSVRows(csvText) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const next = csvText[i + 1];
+
+    if (ch === '"' && inQuotes && next === '"') {
+      cell += '"';
+      i++;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      row.push(cell.trim());
+      cell = "";
+    } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+      if (ch === "\r" && next === "\n") i++;
+      row.push(cell.trim());
+      if (row.some((v) => v !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length || row.length) {
+    row.push(cell.trim());
+    if (row.some((v) => v !== "")) rows.push(row);
+  }
+  return rows;
+}
+
+async function syncRSVPsFromSheet() {
+  try {
+    const res = await fetch(`${SHEET_CSV_URL}${SHEET_CSV_URL.includes("?") ? "&" : "?"}_t=${Date.now()}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    const rows = parseCSVRows(await res.text());
+    if (rows.length <= 1) {
+      rsvps = [];
+      renderCounters();
+      renderGuestsList();
+      return;
+    }
+
+    const headers = rows[0].map((h) => h.toLowerCase());
+    const nameIdx = headers.findIndex((h) => h.includes("nombre"));
+    const statusIdx = headers.findIndex((h) => h.includes("asistir"));
+    const compIdx = headers.findIndex((h) => h.includes("acompañantes") || h.includes("acompanantes"));
+    const msgIdx = headers.findIndex((h) => h.includes("mensaje") || h.includes("deseo"));
+
+    rsvps = rows.slice(1).map((cols, idx) => {
+      const statusText = (cols[statusIdx] || "").toLowerCase();
+      const attending = statusText.startsWith("s") || statusText.includes("sí") || statusText.includes("si");
+      const rawComp = cols[compIdx] || "0";
+      const companions = attending ? (parseInt(rawComp.replace(/\D/g, ""), 10) || 0) : 0;
+
+      return {
+        id: String(idx + 1),
+        name: cols[nameIdx] || "Invitado",
+        attending,
+        companions,
+        message: msgIdx >= 0 ? (cols[msgIdx] || "") : ""
+      };
+    });
+
+    renderCounters();
+    renderGuestsList();
+  } catch (err) {
+    console.error("Error cargando CSV de Sheets:", err);
+    const container = document.getElementById("guests-list");
+    if (container) {
+      container.innerHTML = `<p class="text-sm text-[#6C706A] text-center py-8">No se pudieron cargar las confirmaciones.</p>`;
+    }
+  }
+}
+
     function renderGuestsList() {
       const t = i18n[currentLang];
       const container = document.getElementById("guests-list");
@@ -1188,9 +1272,13 @@
 
       document.getElementById("btn-sound").addEventListener("click", toggleSound);
       document.getElementById("btn-help").addEventListener("click", () => openModal("modal-help"));
-      document.getElementById("btn-rsvp").addEventListener("click", () => openModal("modal-rsvp"));
-      document.getElementById("btn-guests").addEventListener("click", () => openModal("modal-guests"));
-
+      document.getElementById("btn-rsvp").addEventListener("click", () => {
+      window.open("https://docs.google.com/forms/d/e/1FAIpQLSey8Q8DWKr_gCgQY98MDgMav0bzx82xAaOMFSMAhomQ1nBeGQ/viewform?usp=dialog", "_blank", "noopener,noreferrer");
+      });
+      document.getElementById("btn-guests").addEventListener("click", () => {
+  openModal("modal-guests");
+  syncRSVPsFromSheet();
+});
       // Cerrar modales
       document.querySelectorAll("[data-close]").forEach((btn) => {
         btn.addEventListener("click", () => closeModal(btn.dataset.close));
@@ -1242,6 +1330,7 @@
           } else {
             rsvps.unshift({ id: String(Date.now()), ...payload });
             renderCounters();
+            syncRSVPsFromSheet();
             renderGuestsList();
             syncGiftsWithRSVPs(rsvps.length);
           }
@@ -1259,7 +1348,7 @@
       document.getElementById("form-edit").addEventListener("submit", async (e) => {
         e.preventDefault();
         const updated = {
-          name: document.getElementById("edit-name").value.trim() || "Sofía",
+          name: document.getElementById("edit-name").value.trim() || "Aracelis Disla",
           date: document.getElementById("edit-date").value || partyConfig.date,
           time: document.getElementById("edit-time").value || partyConfig.time,
           location: document.getElementById("edit-location").value.trim(),
