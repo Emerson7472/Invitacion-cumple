@@ -1014,32 +1014,39 @@
     }
 
     function updateCountdown() {
-      const t = i18n[currentLang];
-      const target = new Date(`${partyConfig.date}T${partyConfig.time || "18:00"}:00`).getTime();
-      const now = Date.now();
-      const diff = target - now;
-      const el = document.getElementById("countdown-text");
+  const t = i18n[currentLang] || {};
+  const el = document.getElementById("countdown-text");
+  if (!el) return;
 
-      if (isNaN(target)) {
-        el.textContent = "";
-        return;
-      }
+  const rawDate = (partyConfig?.date || "2027-01-13").trim();
+  const rawTime = (partyConfig?.time || "18:00").trim();
 
-      if (diff <= 0) {
-        el.textContent = Math.abs(diff) < 86400000 ? t.countdownToday : t.countdownPast;
-        return;
-      }
+  const [year, month, day] = rawDate.split("-").map(Number);
+  const [hour = 18, minute = 0] = rawTime.split(":").map(Number);
 
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const mins = Math.floor((diff / (1000 * 60)) % 60);
+  const targetDate = new Date(year, (month || 1) - 1, day || 1, hour, minute, 0);
+  const target = targetDate.getTime();
 
-      if (currentLang === "es") {
-        el.textContent = `${t.countdownPrefix} ${days} días, ${hours} h y ${mins} min para la fiesta`;
-      } else {
-        el.textContent = `${t.countdownPrefix} ${days} days, ${hours}h ${mins}m until the party`;
-      }
-    }
+  if (Number.isNaN(target)) {
+    el.textContent = "";
+    return;
+  }
+
+  const diff = target - Date.now();
+  if (diff <= 0) {
+    el.textContent = Math.abs(diff) < 86400000
+      ? (t.countdownToday || "¡Hoy es el cumpleaños!")
+      : (t.countdownPast || "El cumpleaños ya pasó");
+    return;
+  }
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const mins = Math.floor((diff / (1000 * 60)) % 60);
+  const secs = Math.floor((diff / 1000) % 60);
+
+  el.textContent = `Faltan ${days}d ${hours}h ${mins}m ${secs}s`;
+}
 
     function renderCounters() {
       const t = i18n[currentLang];
@@ -1235,9 +1242,11 @@ async function syncRSVPsFromSheet() {
       filterBtns[2].textContent = t.filterNo;
 
       setSyncStatus(useCloud);
-      renderPartyInfo();
-      renderCounters();
-      renderGuestsList();
+     renderPartyInfo();
+renderCounters();
+renderGuestsList();
+bindEvents();
+syncRSVPsFromSheet();
     }
 
     function showToast(msg) {
