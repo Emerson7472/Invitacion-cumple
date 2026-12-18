@@ -371,9 +371,6 @@
 
   <!-- Script principal con Firebase, Three.js y Web Audio API -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, addDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 1. ESTADO Y TRADUCCIONES (ES / EN)
@@ -506,81 +503,7 @@
     // Lista de confirmaciones / deseos
     let rsvps = [];
 
-    // =========================================================================
-    // 2. FIREBASE (CON REGLAS ESTRICTAS)
-    // =========================================================================
-    let db = null;
-    let auth = null;
-    let user = null;
-    let appId = typeof __app_id !== "undefined" ? __app_id : "birthday-invite-app";
     let useCloud = false;
-
-    async function initFirebase() {
-      try {
-        if (typeof __firebase_config === "undefined") {
-          setSyncStatus(false);
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        // RULE 3: Auth antes de cualquier query
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        user = auth.currentUser;
-        if (!user) {
-          setSyncStatus(false);
-          return;
-        }
-
-        useCloud = true;
-        setSyncStatus(true);
-
-        // RULE 1: Rutas estrictas bajo /artifacts/{appId}/public/data/{collectionName}
-        const configDocRef = doc(db, "artifacts", appId, "public", "data", "party_config", "main");
-        onSnapshot(
-          configDocRef,
-          (snap) => {
-            if (snap.exists()) {
-              partyConfig = { ...partyConfig, ...snap.data() };
-              renderPartyInfo();
-            }
-          },
-          (err) => {
-            console.error("Config snapshot error:", err);
-          }
-        );
-
-        // RULE 2: Sin queries complejas (sin orderBy ni where)
-        const rsvpsColRef = collection(db, "artifacts", appId, "public", "data", "party_rsvps");
-        onSnapshot(
-          rsvpsColRef,
-          (snapshot) => {
-            const items = [];
-            snapshot.forEach((docSnap) => {
-              items.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            // Ordenar en memoria por fecha descendente
-            items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            rsvps = items;
-            renderCounters();
-            renderGuestsList();
-            syncGiftsWithRSVPs(rsvps.length);
-          },
-          (err) => {
-            console.error("RSVPs snapshot error:", err);
-          }
-        );
-      } catch (e) {
-        console.warn("Firebase init fallback:", e);
-        setSyncStatus(false);
-      }
-    }
 
     function setSyncStatus(connected) {
       const dot = document.getElementById("sync-dot");
@@ -1045,7 +968,7 @@
   const mins = Math.floor((diff / (1000 * 60)) % 60);
   const secs = Math.floor((diff / 1000) % 60);
 
-  el.textContent = `Faltan ${days}d ${hours}h ${mins}m ${secs}s`;
+  el.textContent = `${t.countdownPrefix || "Faltan"} ${days}d ${hours}h ${mins}m ${secs}s`;
 }
 
     function renderCounters() {
@@ -1144,6 +1067,7 @@ async function syncRSVPsFromSheet() {
 
     renderCounters();
     renderGuestsList();
+    if (typeof syncGiftsWithRSVPs === "function") syncGiftsWithRSVPs(rsvps.length);
   } catch (err) {
     console.error("Error cargando CSV de Sheets:", err);
     const container = document.getElementById("guests-list");
@@ -1209,7 +1133,6 @@ async function syncRSVPsFromSheet() {
       document.getElementById("brand-title").textContent = t.brand;
       document.getElementById("btn-lang").textContent = t.langToggle;
       document.getElementById("drag-hint-text").textContent = t.dragHint;
-      document.getElementById("btn-edit").textContent = t.edit;
       document.getElementById("label-open-map").textContent = t.openMap;
       document.getElementById("label-rsvp-btn").textContent = t.rsvpBtn;
       document.getElementById("label-guests-link").textContent = t.guestsLink;
@@ -1226,13 +1149,6 @@ async function syncRSVPsFromSheet() {
       document.getElementById("input-message").placeholder = t.placeholderMessage;
       document.getElementById("label-submit-rsvp").textContent = t.submitRsvp;
       document.getElementById("modal-guests-title").textContent = t.modalGuestsTitle;
-      document.getElementById("modal-edit-title").textContent = t.modalEditTitle;
-      document.getElementById("label-edit-name").textContent = t.labelEditName;
-      document.getElementById("label-edit-date").textContent = t.labelEditDate;
-      document.getElementById("label-edit-time").textContent = t.labelEditTime;
-      document.getElementById("label-edit-location").textContent = t.labelEditLocation;
-      document.getElementById("label-edit-maps").textContent = t.labelEditMaps;
-      document.getElementById("label-save-edit").textContent = t.saveEdit;
       document.getElementById("modal-help-title").textContent = t.modalHelpTitle;
       document.getElementById("help-list").innerHTML = t.helpItems.map(i => `<li>${i}</li>`).join("");
 
@@ -1242,11 +1158,9 @@ async function syncRSVPsFromSheet() {
       filterBtns[2].textContent = t.filterNo;
 
       setSyncStatus(useCloud);
-     renderPartyInfo();
-renderCounters();
-renderGuestsList();
-bindEvents();
-syncRSVPsFromSheet();
+      renderPartyInfo();
+      renderCounters();
+      renderGuestsList();
     }
 
     function showToast(msg) {
@@ -1336,15 +1250,10 @@ syncRSVPsFromSheet();
         };
 
         try {
-          if (useCloud && db && user) {
-            await addDoc(collection(db, "artifacts", appId, "public", "data", "party_rsvps"), payload);
-          } else {
-            rsvps.unshift({ id: String(Date.now()), ...payload });
-            renderCounters();
-            syncRSVPsFromSheet();
-            renderGuestsList();
-            syncGiftsWithRSVPs(rsvps.length);
-          }
+          rsvps.unshift({ id: String(Date.now()), ...payload });
+          renderCounters();
+          renderGuestsList();
+          syncGiftsWithRSVPs(rsvps.length);
           document.getElementById("form-rsvp").reset();
           setAttendingUI(true);
           closeModal("modal-rsvp");
@@ -1352,33 +1261,6 @@ syncRSVPsFromSheet();
         } catch (err) {
           console.error("Error saving RSVP:", err);
           showToast("Error al guardar. Intenta de nuevo.");
-        }
-      });
-
-      // Guardar edición de fiesta
-      document.getElementById("form-edit").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const updated = {
-          name: document.getElementById("edit-name").value.trim() || "Aracelis Disla",
-          date: document.getElementById("edit-date").value || partyConfig.date,
-          time: document.getElementById("edit-time").value || partyConfig.time,
-          location: document.getElementById("edit-location").value.trim(),
-          mapsUrl: document.getElementById("edit-maps").value.trim()
-        };
-
-        try {
-          partyConfig = updated;
-          if (useCloud && db && user) {
-            await setDoc(doc(db, "artifacts", appId, "public", "data", "party_config", "main"), updated);
-          }
-          renderPartyInfo();
-setInterval(updateCountdown, 1000);
-syncRSVPsFromSheet();
-          closeModal("modal-edit");
-          showToast(i18n[currentLang].editSaved);
-        } catch (err) {
-          console.error("Error updating config:", err);
-          showToast("Error al guardar cambios.");
         }
       });
 
@@ -1415,8 +1297,9 @@ syncRSVPsFromSheet();
       animate();
       bindEvents();
       applyLanguage();
-      initFirebase();
-      setInterval(updateCountdown, 30000);
+      syncRSVPsFromSheet();
+      setInterval(updateCountdown, 1000);
+      setInterval(syncRSVPsFromSheet, 60000);
     });
   </script>
 </body>
