@@ -165,20 +165,16 @@
           <h1 id="event-title" class="font-serif-display italic text-[32px] sm:text-[36px] leading-[1.12] text-[#1F2421]">
             Cumpleaños de Sofía
           </h1>
-          <button id="btn-edit" type="button" title="Editar fiesta"
-            class="mt-1.5 shrink-0 text-[12px] text-[#6C706A] underline underline-offset-4 hover:text-[#1E4438] transition-colors">
-            Editar
-          </button>
         </div>
 
         <p id="event-date-subtitle" class="text-[14px] text-[#5C605A]">
-          Sábado, 26 de diciembre de 2026 · 7:00 PM
+          Miércoles, 13 de enero de 2027 · 6:00 PM
         </p>
 
         <!-- Ubicación y enlace a Google Maps -->
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-[#5C605A] pt-0.5">
-          <span id="event-location-text">Terraza Jardín Central, Santo Domingo</span>
-          <a id="event-maps-link" href="https://maps.google.com/?q=Santo+Domingo" target="_blank" rel="noopener noreferrer"
+          <span id="event-location-text">Barrio México, San Pedro de Macorís</span>
+          <a id="event-maps-link" href="https://maps.app.goo.gl/MYsN1ibnkzJaiuhi7?g_st=ac" target="_blank" rel="noopener noreferrer"
              class="inline-flex items-center gap-1 text-[#1E4438] font-medium underline underline-offset-2 hover:opacity-80">
             <span id="label-open-map">Ver mapa</span>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -341,69 +337,6 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Personalizar / Editar fiesta -->
-  <div id="modal-edit" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
-    <div class="animate-modal w-full max-w-md bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl overflow-hidden">
-      <div class="px-6 pt-5 pb-4 flex items-center justify-between border-b border-[#EAE6DC]">
-        <h2 id="modal-edit-title" class="font-serif-display italic text-2xl text-[#1F2421]">
-          Editar fiesta
-        </h2>
-        <button type="button" data-close="modal-edit"
-          class="w-8 h-8 rounded-full hover:bg-[#EAE5D9] flex items-center justify-center text-[#5C605A]">
-          ✕
-        </button>
-      </div>
-
-      <form id="form-edit" class="p-6 space-y-4">
-        <div>
-          <label for="edit-name" id="label-edit-name" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
-            Nombre del cumpleañero/a
-          </label>
-          <input id="edit-name" type="text" required maxlength="50"
-            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="edit-date" id="label-edit-date" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
-              Fecha
-            </label>
-            <input id="edit-date" type="date" required
-              class="w-full h-11 px-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
-          </div>
-          <div>
-            <label for="edit-time" id="label-edit-time" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
-              Hora
-            </label>
-            <input id="edit-time" type="time" required
-              class="w-full h-11 px-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
-          </div>
-        </div>
-
-        <div>
-          <label for="edit-location" id="label-edit-location" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
-            Lugar / Dirección
-          </label>
-          <input id="edit-location" type="text" maxlength="100"
-            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
-        </div>
-
-        <div>
-          <label for="edit-maps" id="label-edit-maps" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
-            Enlace de Google Maps
-          </label>
-          <input id="edit-maps" type="url" placeholder="https://maps.google.com/..."
-            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
-        </div>
-
-        <button type="submit"
-          class="w-full h-12 rounded-full bg-[#1E4438] hover:bg-[#16332A] text-white text-sm font-medium transition-all">
-          <span id="label-save-edit">Guardar cambios</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
   <!-- MODAL 4: Ayuda (?) -->
   <div id="modal-help" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
     <div class="animate-modal w-full max-w-sm bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl p-6 space-y-3">
@@ -451,7 +384,7 @@
         langToggle: "EN",
         dragHint: "Desliza para girar el pastel ✨",
         titlePrefix: "Cumpleaños de ",
-        edit: "Editar",
+        //edit: "Editar",
         openMap: "Ver mapa",
         rsvpBtn: "Confirmar asistencia",
         guestsLink: "Ver confirmados",
@@ -1258,20 +1191,11 @@
       document.getElementById("btn-rsvp").addEventListener("click", () => openModal("modal-rsvp"));
       document.getElementById("btn-guests").addEventListener("click", () => openModal("modal-guests"));
 
-      document.getElementById("btn-edit").addEventListener("click", () => {
-        document.getElementById("edit-name").value = partyConfig.name || "";
-        document.getElementById("edit-date").value = partyConfig.date || "";
-        document.getElementById("edit-time").value = partyConfig.time || "";
-        document.getElementById("edit-location").value = partyConfig.location || "";
-        document.getElementById("edit-maps").value = partyConfig.mapsUrl || "";
-        openModal("modal-edit");
-      });
-
       // Cerrar modales
       document.querySelectorAll("[data-close]").forEach((btn) => {
         btn.addEventListener("click", () => closeModal(btn.dataset.close));
       });
-      ["modal-rsvp", "modal-guests", "modal-edit", "modal-help"].forEach((id) => {
+      ["modal-rsvp", "modal-guests", "modal-help"].forEach((id) => {
         document.getElementById(id).addEventListener("click", (e) => {
           if (e.target.id === id) closeModal(id);
         });
