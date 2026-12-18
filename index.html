@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Invitación de Cumpleaños</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Newsreader (Serif elegante estilo Abeto) e Inter (Sans limpia) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+
+  <!-- Three.js para la escena 3D interactiva -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #F5F2EB;
+      --bg-cream-card: #FAF8F3;
+      --text-ink: #1F2421;
+      --text-muted: #6C706A;
+      --accent-forest: #1E4438;
+      --accent-forest-hover: #16332A;
+      --border-subtle: #DFDBD0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cream);
+      color: var(--text-ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-serif-display {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+
+    /* Canvas 3D responsivo */
+    #scene-container {
+      width: 100%;
+      height: 360px;
+      position: relative;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    @media (min-width: 640px) {
+      #scene-container {
+        height: 410px;
+      }
+    }
+
+    #scene-container:active {
+      cursor: grabbing;
+    }
+
+    #scene-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Animaciones suaves para modales y notificaciones */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .animate-modal {
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
+
+    .drag-hint {
+      animation: pulseHint 2.8s ease-in-out infinite;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5D0C4;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#1E4438]/15 selection:text-[#1E4438]">
+
+  <!-- Contenedor principal centrado con estética editorial -->
+  <div class="max-w-md sm:max-w-lg mx-auto min-h-screen flex flex-col px-5 pt-4 pb-8 relative">
+
+    <!-- 1. Encabezado minimalista -->
+    <header class="flex items-center justify-between py-2 z-20">
+      <div class="flex items-center gap-2">
+        <span id="brand-title" class="font-serif-display italic text-[22px] tracking-tight text-[#1F2421]">
+          Cumpleaños
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Botón de Ayuda (?) -->
+        <button id="btn-help" type="button" aria-label="Ayuda"
+          class="w-9 h-9 rounded-full border border-[#D9D4C7] text-[#3B3F39] flex items-center justify-center text-sm hover:bg-[#EAE5D9] transition-colors">
+          ?
+        </button>
+
+        <!-- Selector de Idioma (ES / EN) -->
+        <button id="btn-lang" type="button" aria-label="Cambiar idioma"
+          class="h-9 px-3 rounded-full text-xs font-medium tracking-wider text-[#3B3F39] hover:bg-[#EAE5D9] transition-colors uppercase">
+          EN
+        </button>
+
+        <!-- Botón de Sonido (Música de cumpleaños con Web Audio API) -->
+        <button id="btn-sound" type="button" aria-label="Activar o desactivar sonido"
+          class="w-9 h-9 rounded-full flex items-center justify-center text-[#3B3F39] hover:bg-[#EAE5D9] transition-colors">
+          <!-- Icono mute por defecto -->
+          <svg id="icon-sound-off" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15" stroke-linecap="round"/>
+            <line x1="17" y1="9" x2="23" y2="15" stroke-linecap="round"/>
+          </svg>
+          <!-- Icono sonido activo -->
+          <svg id="icon-sound-on" class="w-5 h-5 hidden text-[#1E4438]" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Escena 3D interactiva del pastel y regalos -->
+    <section class="relative w-full flex flex-col items-center justify-center -mt-2">
+      <div id="scene-container" aria-label="Escena 3D interactiva de pastel de cumpleaños"></div>
+      <p id="drag-hint-text" class="drag-hint text-[11px] tracking-wide text-[#7E827B] -mt-3 mb-1 select-none pointer-events-none">
+        Desliza para girar el pastel ✨
+      </p>
+    </section>
+
+    <!-- 3. Información principal estilo editorial -->
+    <main class="flex-1 flex flex-col justify-end z-10 mt-1">
+      <div class="space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <h1 id="event-title" class="font-serif-display italic text-[32px] sm:text-[36px] leading-[1.12] text-[#1F2421]">
+            Cumpleaños de Sofía
+          </h1>
+          <button id="btn-edit" type="button" title="Editar fiesta"
+            class="mt-1.5 shrink-0 text-[12px] text-[#6C706A] underline underline-offset-4 hover:text-[#1E4438] transition-colors">
+            Editar
+          </button>
+        </div>
+
+        <p id="event-date-subtitle" class="text-[14px] text-[#5C605A]">
+          Sábado, 26 de diciembre de 2026 · 7:00 PM
+        </p>
+
+        <!-- Ubicación y enlace a Google Maps -->
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-[#5C605A] pt-0.5">
+          <span id="event-location-text">Terraza Jardín Central, Santo Domingo</span>
+          <a id="event-maps-link" href="https://maps.google.com/?q=Santo+Domingo" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1 text-[#1E4438] font-medium underline underline-offset-2 hover:opacity-80">
+            <span id="label-open-map">Ver mapa</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Línea divisoria sutil -->
+      <hr class="border-t border-[#DFDBD0] my-4" />
+
+      <!-- Contadores dinámicos y cuenta regresiva -->
+      <div class="space-y-1 mb-5">
+        <p id="counter-summary" class="text-[15px] font-medium text-[#1F2421]">
+          0 personas confirmadas · 0 deseos dejados
+        </p>
+        <p id="countdown-text" class="text-[14px] text-[#6C706A]">
+          Calculando cuenta regresiva...
+        </p>
+      </div>
+
+      <!-- 4. Acciones principales -->
+      <div class="flex items-center gap-4 pt-1">
+        <button id="btn-rsvp" type="button"
+          class="flex-1 h-[50px] px-5 rounded-full bg-[#1E4438] hover:bg-[#16332A] active:scale-[0.98] text-[#FAF8F3] text-[15px] font-medium flex items-center justify-center gap-2.5 shadow-sm transition-all">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="8" width="18" height="4" rx="1"/>
+            <path d="M12 8v13"/>
+            <path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/>
+            <path d="M7.5 8a2.5 2.5 0 010-5A4.8 8 0 0112 8a4.8 8 0 014.5-5 2.5 2.5 0 010 5"/>
+          </svg>
+          <span id="label-rsvp-btn">Confirmar asistencia</span>
+        </button>
+
+        <button id="btn-guests" type="button"
+          class="shrink-0 text-[15px] text-[#1F2421] underline underline-offset-4 hover:text-[#1E4438] transition-colors py-2 px-1">
+          <span id="label-guests-link">Ver confirmados</span>
+        </button>
+      </div>
+
+      <!-- Nota discreta del estado de conexión -->
+      <div class="mt-4 flex items-center justify-between text-[11px] text-[#8E928B]">
+        <span id="sync-status" class="flex items-center gap-1.5">
+          <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span id="sync-text">Conectando...</span>
+        </span>
+        <button id="btn-share" type="button" class="underline underline-offset-2 hover:text-[#1E4438]">
+          <span id="label-share">Copiar enlace</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Confirmar asistencia / Dejar un deseo -->
+  <div id="modal-rsvp" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
+    <div class="animate-modal w-full max-w-md bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl overflow-hidden">
+      <div class="px-6 pt-5 pb-4 flex items-center justify-between border-b border-[#EAE6DC]">
+        <h2 id="modal-rsvp-title" class="font-serif-display italic text-2xl text-[#1F2421]">
+          Confirmar y dejar un deseo
+        </h2>
+        <button type="button" data-close="modal-rsvp"
+          class="w-8 h-8 rounded-full hover:bg-[#EAE5D9] flex items-center justify-center text-[#5C605A]">
+          ✕
+        </button>
+      </div>
+
+      <form id="form-rsvp" class="p-6 space-y-4">
+        <div>
+          <label for="input-name" id="label-name" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+            Tu nombre *
+          </label>
+          <input id="input-name" type="text" required maxlength="60" placeholder="Ej. Laura Gómez"
+            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438] transition-colors" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="label-attending" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+              ¿Asistirás?
+            </label>
+            <div class="grid grid-cols-2 gap-1.5 bg-[#EFECE3] p-1 rounded-xl">
+              <button type="button" id="opt-yes" data-attending="true"
+                class="h-9 rounded-lg text-xs font-medium bg-[#1E4438] text-white transition-all">
+                Sí, voy
+              </button>
+              <button type="button" id="opt-no" data-attending="false"
+                class="h-9 rounded-lg text-xs font-medium text-[#5C605A] hover:text-[#1F2421] transition-all">
+                No podré
+              </button>
+            </div>
+          </div>
+
+          <div id="guests-count-wrapper">
+            <label for="input-companions" id="label-companions" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+              Acompañantes
+            </label>
+            <select id="input-companions"
+              class="w-full h-11 px-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]">
+              <option value="0">0 (solo yo)</option>
+              <option value="1">+1</option>
+              <option value="2">+2</option>
+              <option value="3">+3</option>
+              <option value="4">+4</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-message" id="label-message" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+            Mensaje o deseo (opcional)
+          </label>
+          <textarea id="input-message" rows="3" maxlength="240" placeholder="¡Feliz cumpleaños! Qué ganas de celebrar contigo..."
+            class="w-full px-4 py-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438] resize-none transition-colors"></textarea>
+        </div>
+
+        <button id="btn-submit-rsvp" type="submit"
+          class="w-full h-12 rounded-full bg-[#1E4438] hover:bg-[#16332A] text-white text-sm font-medium transition-all flex items-center justify-center gap-2">
+          <span id="label-submit-rsvp">Enviar confirmación y regalo</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Ver confirmados y deseos -->
+  <div id="modal-guests" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
+    <div class="animate-modal w-full max-w-md max-h-[82vh] flex flex-col bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl overflow-hidden">
+      <div class="px-6 pt-5 pb-4 flex items-center justify-between border-b border-[#EAE6DC] shrink-0">
+        <div>
+          <h2 id="modal-guests-title" class="font-serif-display italic text-2xl text-[#1F2421]">
+            Confirmados y deseos
+          </h2>
+          <p id="modal-guests-sub" class="text-xs text-[#6C706A] mt-0.5">
+            0 personas asistirán en total
+          </p>
+        </div>
+        <button type="button" data-close="modal-guests"
+          class="w-8 h-8 rounded-full hover:bg-[#EAE5D9] flex items-center justify-center text-[#5C605A]">
+          ✕
+        </button>
+      </div>
+
+      <!-- Filtros -->
+      <div class="px-6 pt-3 pb-2 flex gap-2 border-b border-[#EFECE3] shrink-0">
+        <button type="button" data-filter="all" class="guest-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-[#1E4438] text-white">
+          Todos
+        </button>
+        <button type="button" data-filter="yes" class="guest-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-[#EFECE3] text-[#5C605A]">
+          Asisten
+        </button>
+        <button type="button" data-filter="no" class="guest-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-[#EFECE3] text-[#5C605A]">
+          No asisten
+        </button>
+      </div>
+
+      <!-- Lista -->
+      <div id="guests-list" class="p-6 pt-3 space-y-3 overflow-y-auto flex-1">
+        <p class="text-sm text-[#6C706A] text-center py-6">Aún no hay confirmaciones. ¡Sé la primera persona!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Personalizar / Editar fiesta -->
+  <div id="modal-edit" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
+    <div class="animate-modal w-full max-w-md bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl overflow-hidden">
+      <div class="px-6 pt-5 pb-4 flex items-center justify-between border-b border-[#EAE6DC]">
+        <h2 id="modal-edit-title" class="font-serif-display italic text-2xl text-[#1F2421]">
+          Editar fiesta
+        </h2>
+        <button type="button" data-close="modal-edit"
+          class="w-8 h-8 rounded-full hover:bg-[#EAE5D9] flex items-center justify-center text-[#5C605A]">
+          ✕
+        </button>
+      </div>
+
+      <form id="form-edit" class="p-6 space-y-4">
+        <div>
+          <label for="edit-name" id="label-edit-name" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+            Nombre del cumpleañero/a
+          </label>
+          <input id="edit-name" type="text" required maxlength="50"
+            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-date" id="label-edit-date" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+              Fecha
+            </label>
+            <input id="edit-date" type="date" required
+              class="w-full h-11 px-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
+          </div>
+          <div>
+            <label for="edit-time" id="label-edit-time" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+              Hora
+            </label>
+            <input id="edit-time" type="time" required
+              class="w-full h-11 px-3 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-location" id="label-edit-location" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+            Lugar / Dirección
+          </label>
+          <input id="edit-location" type="text" maxlength="100"
+            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
+        </div>
+
+        <div>
+          <label for="edit-maps" id="label-edit-maps" class="block text-xs font-medium uppercase tracking-wider text-[#5C605A] mb-1.5">
+            Enlace de Google Maps
+          </label>
+          <input id="edit-maps" type="url" placeholder="https://maps.google.com/..."
+            class="w-full h-11 px-4 rounded-xl bg-white border border-[#D9D4C7] text-[#1F2421] text-sm focus:outline-none focus:border-[#1E4438]" />
+        </div>
+
+        <button type="submit"
+          class="w-full h-12 rounded-full bg-[#1E4438] hover:bg-[#16332A] text-white text-sm font-medium transition-all">
+          <span id="label-save-edit">Guardar cambios</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Ayuda (?) -->
+  <div id="modal-help" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
+    <div class="animate-modal w-full max-w-sm bg-[#FAF8F3] rounded-3xl border border-[#DFDBD0] shadow-xl p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="modal-help-title" class="font-serif-display italic text-2xl text-[#1F2421]">
+          Cómo funciona
+        </h2>
+        <button type="button" data-close="modal-help"
+          class="w-8 h-8 rounded-full hover:bg-[#EAE5D9] flex items-center justify-center text-[#5C605A]">
+          ✕
+        </button>
+      </div>
+      <ul id="help-list" class="text-sm text-[#4F534D] space-y-2.5 leading-relaxed">
+        <li>• <strong>Gira el pastel:</strong> desliza con el dedo o el ratón para ver los regalos alrededor.</li>
+        <li>• <strong>Deja tu regalo:</strong> al confirmar tu asistencia o escribir un deseo, aparecerá un nuevo regalo 3D alrededor del pastel.</li>
+        <li>• <strong>Ver confirmados:</strong> revisa quiénes van, sus acompañantes y los mensajes dejados en tiempo real.</li>
+        <li>• <strong>Música:</strong> toca el ícono de sonido arriba a la derecha para escuchar una melodía suave de cumpleaños.</li>
+      </ul>
+      <button type="button" data-close="modal-help"
+        class="w-full h-10 mt-2 rounded-full bg-[#1E4438] text-white text-sm font-medium">
+        Entendido
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-inner" class="px-5 py-2.5 rounded-full bg-[#1F2421] text-[#FAF8F3] text-xs font-medium shadow-lg whitespace-nowrap">
+      Listo
+    </div>
+  </div>
+
+  <!-- Script principal con Firebase, Three.js y Web Audio API -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, addDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. ESTADO Y TRADUCCIONES (ES / EN)
+    // =========================================================================
+    const i18n = {
+      es: {
+        brand: "Cumpleaños",
+        langToggle: "EN",
+        dragHint: "Desliza para girar el pastel ✨",
+        titlePrefix: "Cumpleaños de ",
+        edit: "Editar",
+        openMap: "Ver mapa",
+        rsvpBtn: "Confirmar asistencia",
+        guestsLink: "Ver confirmados",
+        share: "Copiar enlace",
+        linkCopied: "¡Enlace copiado para WhatsApp!",
+        syncConnected: "Sincronizado en tiempo real",
+        syncLocal: "Modo local (sin nube)",
+        modalRsvpTitle: "Confirmar y dejar un deseo",
+        labelName: "Tu nombre *",
+        placeholderName: "Ej. Laura Gómez",
+        labelAttending: "¿Asistirás?",
+        yes: "Sí, voy",
+        no: "No podré",
+        labelCompanions: "Acompañantes",
+        alone: "0 (solo yo)",
+        labelMessage: "Mensaje o deseo (opcional)",
+        placeholderMessage: "¡Feliz cumpleaños! Qué ganas de celebrar contigo...",
+        submitRsvp: "Enviar confirmación y regalo",
+        rsvpSuccess: "¡Gracias! Tu regalo ya está junto al pastel 🎁",
+        modalGuestsTitle: "Confirmados y deseos",
+        filterAll: "Todos",
+        filterYes: "Asisten",
+        filterNo: "No asisten",
+        emptyGuests: "Aún no hay confirmaciones. ¡Sé la primera persona!",
+        modalEditTitle: "Editar fiesta",
+        labelEditName: "Nombre del cumpleañero/a",
+        labelEditDate: "Fecha",
+        labelEditTime: "Hora",
+        labelEditLocation: "Lugar / Dirección",
+        labelEditMaps: "Enlace de Google Maps",
+        saveEdit: "Guardar cambios",
+        editSaved: "Datos de la fiesta actualizados",
+        modalHelpTitle: "Cómo funciona",
+        helpItems: [
+          "• <strong>Gira el pastel:</strong> desliza con el dedo o el ratón para ver los regalos alrededor.",
+          "• <strong>Deja tu regalo:</strong> al confirmar tu asistencia o escribir un deseo, aparecerá un nuevo regalo 3D alrededor del pastel.",
+          "• <strong>Ver confirmados:</strong> revisa quiénes van, sus acompañantes y los mensajes dejados en tiempo real.",
+          "• <strong>Música:</strong> toca el ícono de sonido arriba a la derecha para escuchar una melodía suave de cumpleaños."
+        ],
+        goingBadge: "Asiste",
+        notGoingBadge: "No asiste",
+        peopleWord: (n) => n === 1 ? "persona confirmada" : "personas confirmadas",
+        wishWord: (n) => n === 1 ? "deseo dejado" : "deseos dejados",
+        totalGoing: (n) => n === 1 ? "1 persona asistirá en total" : `${n} personas asistirán en total`,
+        countdownPrefix: "Faltan",
+        countdownToday: "¡Hoy es el gran día! 🎉",
+        countdownPast: "¡La fiesta ya comenzó o terminó! 🥳"
+      },
+      en: {
+        brand: "Birthday",
+        langToggle: "ES",
+        dragHint: "Drag to rotate the cake ✨",
+        titlePrefix: "",
+        titleSuffix: "'s Birthday",
+        edit: "Edit",
+        openMap: "Open map",
+        rsvpBtn: "RSVP / Leave a wish",
+        guestsLink: "Guest list",
+        share: "Copy link",
+        linkCopied: "Link copied for WhatsApp!",
+        syncConnected: "Synced in real time",
+        syncLocal: "Local mode",
+        modalRsvpTitle: "RSVP & leave a wish",
+        labelName: "Your name *",
+        placeholderName: "e.g. Laura Smith",
+        labelAttending: "Attending?",
+        yes: "Yes, I'm in",
+        no: "Can't make it",
+        labelCompanions: "Plus ones",
+        alone: "0 (just me)",
+        labelMessage: "Message or wish (optional)",
+        placeholderMessage: "Happy birthday! Can't wait to celebrate...",
+        submitRsvp: "Send RSVP & gift",
+        rsvpSuccess: "Thank you! Your gift is now by the cake 🎁",
+        modalGuestsTitle: "Guests & wishes",
+        filterAll: "All",
+        filterYes: "Going",
+        filterNo: "Not going",
+        emptyGuests: "No RSVPs yet. Be the first one!",
+        modalEditTitle: "Edit party",
+        labelEditName: "Birthday person's name",
+        labelEditDate: "Date",
+        labelEditTime: "Time",
+        labelEditLocation: "Location / Address",
+        labelEditMaps: "Google Maps link",
+        saveEdit: "Save changes",
+        editSaved: "Party details updated",
+        modalHelpTitle: "How it works",
+        helpItems: [
+          "• <strong>Spin the cake:</strong> drag with your finger or mouse to explore the gifts.",
+          "• <strong>Leave a gift:</strong> when you RSVP or leave a wish, a new 3D gift appears around the cake.",
+          "• <strong>Guest list:</strong> check who's coming, plus ones, and wishes in real time.",
+          "• <strong>Music:</strong> tap the sound icon in the top right for a soft birthday melody."
+        ],
+        goingBadge: "Going",
+        notGoingBadge: "Not going",
+        peopleWord: (n) => n === 1 ? "person confirmed" : "people confirmed",
+        wishWord: (n) => n === 1 ? "wish left" : "wishes left",
+        totalGoing: (n) => n === 1 ? "1 person attending in total" : `${n} people attending in total`,
+        countdownPrefix: "Starts in",
+        countdownToday: "Today is the big day! 🎉",
+        countdownPast: "The party has started or passed! 🥳"
+      }
+    };
+
+    let currentLang = "es";
+    let attendingChoice = true;
+    let currentFilter = "all";
+
+    // Configuración por defecto de la fiesta
+    let partyConfig = {
+      name: "Sofía",
+      date: "2026-12-26",
+      time: "19:00",
+      location: "Terraza Jardín Central, Santo Domingo",
+      mapsUrl: "https://maps.google.com/?q=Santo+Domingo"
+    };
+
+    // Lista de confirmaciones / deseos
+    let rsvps = [];
+
+    // =========================================================================
+    // 2. FIREBASE (CON REGLAS ESTRICTAS)
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let user = null;
+    let appId = typeof __app_id !== "undefined" ? __app_id : "birthday-invite-app";
+    let useCloud = false;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === "undefined") {
+          setSyncStatus(false);
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Auth antes de cualquier query
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        user = auth.currentUser;
+        if (!user) {
+          setSyncStatus(false);
+          return;
+        }
+
+        useCloud = true;
+        setSyncStatus(true);
+
+        // RULE 1: Rutas estrictas bajo /artifacts/{appId}/public/data/{collectionName}
+        const configDocRef = doc(db, "artifacts", appId, "public", "data", "party_config", "main");
+        onSnapshot(
+          configDocRef,
+          (snap) => {
+            if (snap.exists()) {
+              partyConfig = { ...partyConfig, ...snap.data() };
+              renderPartyInfo();
+            }
+          },
+          (err) => {
+            console.error("Config snapshot error:", err);
+          }
+        );
+
+        // RULE 2: Sin queries complejas (sin orderBy ni where)
+        const rsvpsColRef = collection(db, "artifacts", appId, "public", "data", "party_rsvps");
+        onSnapshot(
+          rsvpsColRef,
+          (snapshot) => {
+            const items = [];
+            snapshot.forEach((docSnap) => {
+              items.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            // Ordenar en memoria por fecha descendente
+            items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            rsvps = items;
+            renderCounters();
+            renderGuestsList();
+            syncGiftsWithRSVPs(rsvps.length);
+          },
+          (err) => {
+            console.error("RSVPs snapshot error:", err);
+          }
+        );
+      } catch (e) {
+        console.warn("Firebase init fallback:", e);
+        setSyncStatus(false);
+      }
+    }
+
+    function setSyncStatus(connected) {
+      const dot = document.getElementById("sync-dot");
+      const text = document.getElementById("sync-text");
+      const t = i18n[currentLang];
+      if (connected) {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-600";
+        text.textContent = t.syncConnected;
+      } else {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+        text.textContent = t.syncLocal;
+      }
+    }
+
+    // =========================================================================
+    // 3. ESCENA 3D CON THREE.JS (PASTEL DE CUMPLEAÑOS + REGALOS + CONFETI)
+    // =========================================================================
+    let scene, camera, renderer, carouselGroup, giftsGroup;
+    let flames = [];
+    let isDragging = false;
+    let prevX = 0;
+    let targetRotationY = 0.25;
+    let currentRotationY = 0.25;
+    let autoRotate = true;
+    const giftMeshes = [];
+
+    const giftPalettes = [
+      { box: 0xC84B4B, ribbon: 0xF7EFE2 }, // Rojo cereza
+      { box: 0x2E6F7E, ribbon: 0xE6B655 }, // Verde azulado
+      { box: 0xE8C8CE, ribbon: 0xFFFFFF }, // Rosa pastel
+      { box: 0x6B4E3D, ribbon: 0xD79B9B }, // Chocolate
+      { box: 0xEDE6D6, ribbon: 0x2E5D4B }, // Crema con verde
+      { box: 0x5C6F9E, ribbon: 0xF5D061 }, // Azul sereno
+      { box: 0xD98E54, ribbon: 0xFFF5E6 }  // Durazno
+    ];
+
+    function init3D() {
+      const container = document.getElementById("scene-container");
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+      camera.position.set(0, 3.1, 8.2);
+      camera.lookAt(0, 0.85, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Iluminación cálida y suave
+      const ambientLight = new THREE.AmbientLight(0xFFFBF2, 0.88);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 0.72);
+      keyLight.position.set(4, 8, 5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.radius = 4;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xFFEBD2, 0.35);
+      rimLight.position.set(-5, 4, -4);
+      scene.add(rimLight);
+
+      // Grupo principal que rota
+      carouselGroup = new THREE.Group();
+      scene.add(carouselGroup);
+
+      // Base circular tipo plataforma de nieve/confeti (estilo Abeto)
+      const baseGeo = new THREE.CylinderGeometry(2.55, 2.65, 0.22, 64);
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: 0xF8F7F2,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      const base = new THREE.Mesh(baseGeo, baseMat);
+      base.position.y = -0.11;
+      base.receiveShadow = true;
+      carouselGroup.add(base);
+
+      // Confeti diminuto sobre la base
+      const confettiColors = [0xE65C5C, 0xF2B84B, 0x4E8E7A, 0x6C8CD5, 0xE89BB4];
+      for (let i = 0; i < 42; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 1.15 + Math.random() * 1.2;
+        const dotGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.015, 8);
+        const dotMat = new THREE.MeshStandardMaterial({
+          color: confettiColors[i % confettiColors.length],
+          roughness: 0.6
+        });
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.set(Math.cos(angle) * radius, 0.008, Math.sin(angle) * radius);
+        carouselGroup.add(dot);
+      }
+
+      // Plato del pastel
+      const plateGeo = new THREE.CylinderGeometry(1.32, 1.18, 0.1, 48);
+      const plateMat = new THREE.MeshStandardMaterial({
+        color: 0xEAE4D7,
+        roughness: 0.35,
+        metalness: 0.12
+      });
+      const plate = new THREE.Mesh(plateGeo, plateMat);
+      plate.position.y = 0.05;
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      carouselGroup.add(plate);
+
+      // Piso inferior del pastel (verde bosque elegante / o crema)
+      const tier1Geo = new THREE.CylinderGeometry(1.12, 1.15, 0.85, 48);
+      const tier1Mat = new THREE.MeshStandardMaterial({
+        color: 0x2F5C4E,
+        roughness: 0.42,
+        metalness: 0.04
+      });
+      const tier1 = new THREE.Mesh(tier1Geo, tier1Mat);
+      tier1.position.y = 0.52;
+      tier1.castShadow = true;
+      tier1.receiveShadow = true;
+      carouselGroup.add(tier1);
+
+      // Glaseado cremoso borde piso inferior
+      const icingMat = new THREE.MeshStandardMaterial({
+        color: 0xFFFBF2,
+        roughness: 0.32
+      });
+      const icing1Top = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.09, 14, 48), icingMat);
+      icing1Top.rotation.x = Math.PI / 2;
+      icing1Top.position.y = 0.94;
+      carouselGroup.add(icing1Top);
+
+      // Gotas de glaseado
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const dripLen = 0.14 + (i % 3) * 0.08;
+        const drip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, dripLen, 12), icingMat);
+        drip.position.set(Math.cos(a) * 1.11, 0.91 - dripLen / 2, Math.sin(a) * 1.11);
+        carouselGroup.add(drip);
+      }
+
+      // Piso superior del pastel (crema marfil cálido)
+      const tier2Geo = new THREE.CylinderGeometry(0.76, 0.78, 0.68, 48);
+      const tier2Mat = new THREE.MeshStandardMaterial({
+        color: 0xF4E8D4,
+        roughness: 0.45,
+        metalness: 0.02
+      });
+      const tier2 = new THREE.Mesh(tier2Geo, tier2Mat);
+      tier2.position.y = 1.28;
+      tier2.castShadow = true;
+      tier2.receiveShadow = true;
+      carouselGroup.add(tier2);
+
+      // Glaseado superior
+      const icing2Top = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.07, 14, 48), new THREE.MeshStandardMaterial({
+        color: 0xD96C75,
+        roughness: 0.3
+      }));
+      icing2Top.rotation.x = Math.PI / 2;
+      icing2Top.position.y = 1.62;
+      carouselGroup.add(icing2Top);
+
+      // Chispas de colores en el piso superior
+      const sprinkleColors = [0xE65C5C, 0xF2B84B, 0x4E8E7A, 0x6C8CD5, 0xE89BB4];
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const r = 0.25 + Math.random() * 0.38;
+        const sp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.03, 0.03),
+          new THREE.MeshStandardMaterial({ color: sprinkleColors[i % sprinkleColors.length], roughness: 0.4 })
+        );
+        sp.position.set(Math.cos(a) * r, 1.64, Math.sin(a) * r);
+        sp.rotation.y = Math.random() * Math.PI;
+        carouselGroup.add(sp);
+      }
+
+      // Perlas decorativas alrededor del piso inferior
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        const pearl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 12, 12),
+          new THREE.MeshStandardMaterial({
+            color: i % 2 === 0 ? 0xE6B655 : 0xFAF4E8,
+            roughness: 0.25,
+            metalness: 0.35
+          })
+        );
+        pearl.position.set(Math.cos(a) * 1.15, 0.14, Math.sin(a) * 1.15);
+        carouselGroup.add(pearl);
+      }
+
+      // Velas encendidas con flama animada
+      const candlePositions = [
+        [0, 0],
+        [0.34, 0.16],
+        [-0.34, 0.16],
+        [0.2, -0.32],
+        [-0.2, -0.32]
+      ];
+      const candleColors = [0xF5D061, 0xE89BB4, 0x7BAFD4, 0xFAF4E8, 0xA8D5BA];
+
+      candlePositions.forEach(([x, z], idx) => {
+        const cHeight = idx === 0 ? 0.52 : 0.42;
+        const candle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, cHeight, 16),
+          new THREE.MeshStandardMaterial({ color: candleColors[idx], roughness: 0.35 })
+        );
+        candle.position.set(x, 1.62 + cHeight / 2, z);
+        candle.castShadow = true;
+        carouselGroup.add(candle);
+
+        // Flama
+        const flameGeo = new THREE.ConeGeometry(0.045, 0.14, 12);
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0xFFAE34 });
+        const flame = new THREE.Mesh(flameGeo, flameMat);
+        flame.position.set(x, 1.62 + cHeight + 0.08, z);
+        flame.userData = { baseY: flame.position.y, phase: Math.random() * Math.PI * 2 };
+        carouselGroup.add(flame);
+        flames.push(flame);
+      });
+
+      // Grupo de regalos alrededor del pastel
+      giftsGroup = new THREE.Group();
+      carouselGroup.add(giftsGroup);
+
+      // Mostrar 3 regalos decorativos iniciales para que la escena siempre luzca linda
+      syncGiftsWithRSVPs(3);
+
+      // Eventos táctiles y de mouse para rotar suavemente
+      container.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        autoRotate = false;
+        prevX = e.clientX;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - prevX;
+        prevX = e.clientX;
+        targetRotationY += deltaX * 0.01;
+      });
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      // Resize responsivo
+      window.addEventListener("resize", () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w === 0 || h === 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    function createGiftBox(index) {
+      const palette = giftPalettes[index % giftPalettes.length];
+      const group = new THREE.Group();
+
+      const w = 0.38 + (index % 3) * 0.07;
+      const h = 0.34 + ((index + 1) % 3) * 0.09;
+      const d = 0.38 + ((index + 2) % 2) * 0.07;
+
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: palette.box, roughness: 0.48 })
+      );
+      box.position.y = h / 2;
+      box.castShadow = true;
+      box.receiveShadow = true;
+      group.add(box);
+
+      const ribbonMat = new THREE.MeshStandardMaterial({
+        color: palette.ribbon,
+        roughness: 0.35,
+        metalness: 0.1
+      });
+
+      const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.015, 0.07), ribbonMat);
+      ribbon1.position.y = h / 2;
+      group.add(ribbon1);
+
+      const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, h + 0.015, d + 0.02), ribbonMat);
+      ribbon2.position.y = h / 2;
+      group.add(ribbon2);
+
+      // Lazo superior
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 18), ribbonMat);
+      bow.position.set(0, h + 0.04, 0);
+      bow.rotation.y = Math.PI / 4;
+      group.add(bow);
+
+      // Distribución circular elegante alrededor del pastel
+      const angle = (index * 0.85) + 0.3;
+      const radius = 1.65 + (index % 2) * 0.32;
+      group.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+      group.rotation.y = -angle + (Math.random() - 0.5) * 0.4;
+
+      return group;
+    }
+
+    function syncGiftsWithRSVPs(count) {
+      if (!giftsGroup) return;
+      const targetCount = Math.min(Math.max(count, 3), 18); // Mínimo 3 decorativos, máximo 18 visibles
+      while (giftMeshes.length < targetCount) {
+        const g = createGiftBox(giftMeshes.length);
+        giftsGroup.add(g);
+        giftMeshes.push(g);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = performance.now() * 0.001;
+
+      if (autoRotate && !isDragging) {
+        targetRotationY += 0.0022;
+      }
+
+      currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+      if (carouselGroup) {
+        carouselGroup.rotation.y = currentRotationY;
+      }
+
+      // Animar flamas de las velas
+      flames.forEach((f) => {
+        const flicker = Math.sin(t * 9 + f.userData.phase) * 0.08 + Math.cos(t * 15 + f.userData.phase) * 0.05;
+        f.scale.set(1 + flicker * 0.6, 1 + flicker * 1.4, 1 + flicker * 0.6);
+        f.position.y = f.userData.baseY + flicker * 0.015;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 4. MÚSICA SUAVE DE CUMPLEAÑOS (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let musicPlaying = false;
+    let musicTimer = null;
+
+    const melodyNotes = [
+      [261.63, 0.3], [261.63, 0.2], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 0.9],
+      [261.63, 0.3], [261.63, 0.2], [293.66, 0.5], [261.63, 0.5], [392.00, 0.5], [349.23, 0.9],
+      [261.63, 0.3], [261.63, 0.2], [523.25, 0.5], [440.00, 0.5], [349.23, 0.5], [329.63, 0.5], [293.66, 0.8],
+      [466.16, 0.3], [466.16, 0.2], [440.00, 0.5], [349.23, 0.5], [392.00, 0.5], [349.23, 1.1]
+    ];
+
+    function playBirthdayMelody() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      let noteIndex = 0;
+      const playNext = () => {
+        if (!musicPlaying) return;
+        const [freq, dur] = melodyNotes[noteIndex];
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.07, audioCtx.currentTime + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur * 0.95);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+
+        noteIndex = (noteIndex + 1) % melodyNotes.length;
+        musicTimer = setTimeout(playNext, dur * 1000 + 80);
+      };
+      playNext();
+    }
+
+    function toggleSound() {
+      musicPlaying = !musicPlaying;
+      document.getElementById("icon-sound-off").classList.toggle("hidden", musicPlaying);
+      document.getElementById("icon-sound-on").classList.toggle("hidden", !musicPlaying);
+      if (musicPlaying) {
+        playBirthdayMelody();
+      } else if (musicTimer) {
+        clearTimeout(musicTimer);
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE INTERFAZ Y CUENTA REGRESIVA
+    // =========================================================================
+    function renderPartyInfo() {
+      const t = i18n[currentLang];
+      const titleEl = document.getElementById("event-title");
+      titleEl.textContent = currentLang === "es"
+        ? `${t.titlePrefix}${partyConfig.name}`
+        : `${partyConfig.name}${t.titleSuffix}`;
+
+      // Formatear fecha legible
+      try {
+        const dt = new Date(`${partyConfig.date}T${partyConfig.time || "19:00"}:00`);
+        const locale = currentLang === "es" ? "es-ES" : "en-US";
+        const dateStr = dt.toLocaleDateString(locale, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+        const timeStr = dt.toLocaleTimeString(locale, {
+          hour: "numeric",
+          minute: "2-digit"
+        });
+        const capDate = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+        document.getElementById("event-date-subtitle").textContent = `${capDate} · ${timeStr}`;
+      } catch {
+        document.getElementById("event-date-subtitle").textContent = `${partyConfig.date} · ${partyConfig.time}`;
+      }
+
+      document.getElementById("event-location-text").textContent = partyConfig.location || "";
+      const mapLink = document.getElementById("event-maps-link");
+      mapLink.href = partyConfig.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(partyConfig.location || "")}`;
+
+      updateCountdown();
+    }
+
+    function updateCountdown() {
+      const t = i18n[currentLang];
+      const target = new Date(`${partyConfig.date}T${partyConfig.time || "19:00"}:00`).getTime();
+      const now = Date.now();
+      const diff = target - now;
+      const el = document.getElementById("countdown-text");
+
+      if (isNaN(target)) {
+        el.textContent = "";
+        return;
+      }
+
+      if (diff <= 0) {
+        el.textContent = Math.abs(diff) < 86400000 ? t.countdownToday : t.countdownPast;
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+
+      if (currentLang === "es") {
+        el.textContent = `${t.countdownPrefix} ${days} días, ${hours} h y ${mins} min para la fiesta`;
+      } else {
+        el.textContent = `${t.countdownPrefix} ${days} days, ${hours}h ${mins}m until the party`;
+      }
+    }
+
+    function renderCounters() {
+      const t = i18n[currentLang];
+      let totalPeople = 0;
+      let totalWishes = 0;
+
+      rsvps.forEach((item) => {
+        if (item.attending) {
+          totalPeople += 1 + (Number(item.companions) || 0);
+        }
+        if (item.message && item.message.trim().length > 0) {
+          totalWishes += 1;
+        }
+      });
+
+      document.getElementById("counter-summary").textContent =
+        `${totalPeople} ${t.peopleWord(totalPeople)} · ${totalWishes} ${t.wishWord(totalWishes)}`;
+      document.getElementById("modal-guests-sub").textContent = t.totalGoing(totalPeople);
+    }
+
+    function renderGuestsList() {
+      const t = i18n[currentLang];
+      const container = document.getElementById("guests-list");
+      const filtered = rsvps.filter((item) => {
+        if (currentFilter === "yes") return item.attending === true;
+        if (currentFilter === "no") return item.attending === false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-sm text-[#6C706A] text-center py-8">${t.emptyGuests}</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((item) => {
+        const badgeClass = item.attending
+          ? "bg-[#E2EFE9] text-[#1E4438]"
+          : "bg-[#F3E6E6] text-[#8A3B3B]";
+        const badgeText = item.attending ? t.goingBadge : t.notGoingBadge;
+        const plusText = item.attending && Number(item.companions) > 0
+          ? `<span class="text-xs text-[#6C706A]">+${item.companions}</span>`
+          : "";
+        const msgHtml = item.message
+          ? `<p class="text-sm text-[#3F433D] mt-2 leading-relaxed italic">“${escapeHtml(item.message)}”</p>`
+          : "";
+
+        return `
+          <div class="p-4 rounded-2xl bg-white border border-[#E5E1D6]">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-medium text-sm text-[#1F2421] truncate">${escapeHtml(item.name || "Invitado")}</span>
+                ${plusText}
+              </div>
+              <span class="shrink-0 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${badgeClass}">
+                ${badgeText}
+              </span>
+            </div>
+            ${msgHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function applyLanguage() {
+      const t = i18n[currentLang];
+      document.getElementById("brand-title").textContent = t.brand;
+      document.getElementById("btn-lang").textContent = t.langToggle;
+      document.getElementById("drag-hint-text").textContent = t.dragHint;
+      document.getElementById("btn-edit").textContent = t.edit;
+      document.getElementById("label-open-map").textContent = t.openMap;
+      document.getElementById("label-rsvp-btn").textContent = t.rsvpBtn;
+      document.getElementById("label-guests-link").textContent = t.guestsLink;
+      document.getElementById("label-share").textContent = t.share;
+      document.getElementById("modal-rsvp-title").textContent = t.modalRsvpTitle;
+      document.getElementById("label-name").textContent = t.labelName;
+      document.getElementById("input-name").placeholder = t.placeholderName;
+      document.getElementById("label-attending").textContent = t.labelAttending;
+      document.getElementById("opt-yes").textContent = t.yes;
+      document.getElementById("opt-no").textContent = t.no;
+      document.getElementById("label-companions").textContent = t.labelCompanions;
+      document.getElementById("input-companions").options[0].textContent = t.alone;
+      document.getElementById("label-message").textContent = t.labelMessage;
+      document.getElementById("input-message").placeholder = t.placeholderMessage;
+      document.getElementById("label-submit-rsvp").textContent = t.submitRsvp;
+      document.getElementById("modal-guests-title").textContent = t.modalGuestsTitle;
+      document.getElementById("modal-edit-title").textContent = t.modalEditTitle;
+      document.getElementById("label-edit-name").textContent = t.labelEditName;
+      document.getElementById("label-edit-date").textContent = t.labelEditDate;
+      document.getElementById("label-edit-time").textContent = t.labelEditTime;
+      document.getElementById("label-edit-location").textContent = t.labelEditLocation;
+      document.getElementById("label-edit-maps").textContent = t.labelEditMaps;
+      document.getElementById("label-save-edit").textContent = t.saveEdit;
+      document.getElementById("modal-help-title").textContent = t.modalHelpTitle;
+      document.getElementById("help-list").innerHTML = t.helpItems.map(i => `<li>${i}</li>`).join("");
+
+      const filterBtns = document.querySelectorAll(".guest-filter-btn");
+      filterBtns[0].textContent = t.filterAll;
+      filterBtns[1].textContent = t.filterYes;
+      filterBtns[2].textContent = t.filterNo;
+
+      setSyncStatus(useCloud);
+      renderPartyInfo();
+      renderCounters();
+      renderGuestsList();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-inner").textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    // =========================================================================
+    // 6. EVENTOS DE INTERACCIÓN
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById("btn-lang").addEventListener("click", () => {
+        currentLang = currentLang === "es" ? "en" : "es";
+        applyLanguage();
+      });
+
+      document.getElementById("btn-sound").addEventListener("click", toggleSound);
+      document.getElementById("btn-help").addEventListener("click", () => openModal("modal-help"));
+      document.getElementById("btn-rsvp").addEventListener("click", () => openModal("modal-rsvp"));
+      document.getElementById("btn-guests").addEventListener("click", () => openModal("modal-guests"));
+
+      document.getElementById("btn-edit").addEventListener("click", () => {
+        document.getElementById("edit-name").value = partyConfig.name || "";
+        document.getElementById("edit-date").value = partyConfig.date || "";
+        document.getElementById("edit-time").value = partyConfig.time || "";
+        document.getElementById("edit-location").value = partyConfig.location || "";
+        document.getElementById("edit-maps").value = partyConfig.mapsUrl || "";
+        openModal("modal-edit");
+      });
+
+      // Cerrar modales
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      ["modal-rsvp", "modal-guests", "modal-edit", "modal-help"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      // Toggle Sí / No en formulario RSVP
+      const optYes = document.getElementById("opt-yes");
+      const optNo = document.getElementById("opt-no");
+      const compWrap = document.getElementById("guests-count-wrapper");
+
+      const setAttendingUI = (val) => {
+        attendingChoice = val;
+        if (val) {
+          optYes.className = "h-9 rounded-lg text-xs font-medium bg-[#1E4438] text-white transition-all";
+          optNo.className = "h-9 rounded-lg text-xs font-medium text-[#5C605A] hover:text-[#1F2421] transition-all";
+          compWrap.classList.remove("opacity-40", "pointer-events-none");
+        } else {
+          optNo.className = "h-9 rounded-lg text-xs font-medium bg-[#8A3B3B] text-white transition-all";
+          optYes.className = "h-9 rounded-lg text-xs font-medium text-[#5C605A] hover:text-[#1F2421] transition-all";
+          compWrap.classList.add("opacity-40", "pointer-events-none");
+        }
+      };
+
+      optYes.addEventListener("click", () => setAttendingUI(true));
+      optNo.addEventListener("click", () => setAttendingUI(false));
+
+      // Enviar RSVP
+      document.getElementById("form-rsvp").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("input-name").value.trim();
+        if (!name) return;
+
+        const payload = {
+          name,
+          attending: attendingChoice,
+          companions: attendingChoice ? Number(document.getElementById("input-companions").value) : 0,
+          message: document.getElementById("input-message").value.trim(),
+          createdAt: Date.now()
+        };
+
+        try {
+          if (useCloud && db && user) {
+            await addDoc(collection(db, "artifacts", appId, "public", "data", "party_rsvps"), payload);
+          } else {
+            rsvps.unshift({ id: String(Date.now()), ...payload });
+            renderCounters();
+            renderGuestsList();
+            syncGiftsWithRSVPs(rsvps.length);
+          }
+          document.getElementById("form-rsvp").reset();
+          setAttendingUI(true);
+          closeModal("modal-rsvp");
+          showToast(i18n[currentLang].rsvpSuccess);
+        } catch (err) {
+          console.error("Error saving RSVP:", err);
+          showToast("Error al guardar. Intenta de nuevo.");
+        }
+      });
+
+      // Guardar edición de fiesta
+      document.getElementById("form-edit").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const updated = {
+          name: document.getElementById("edit-name").value.trim() || "Sofía",
+          date: document.getElementById("edit-date").value || partyConfig.date,
+          time: document.getElementById("edit-time").value || partyConfig.time,
+          location: document.getElementById("edit-location").value.trim(),
+          mapsUrl: document.getElementById("edit-maps").value.trim()
+        };
+
+        try {
+          partyConfig = updated;
+          if (useCloud && db && user) {
+            await setDoc(doc(db, "artifacts", appId, "public", "data", "party_config", "main"), updated);
+          }
+          renderPartyInfo();
+          closeModal("modal-edit");
+          showToast(i18n[currentLang].editSaved);
+        } catch (err) {
+          console.error("Error updating config:", err);
+          showToast("Error al guardar cambios.");
+        }
+      });
+
+      // Filtros de lista de confirmados
+      document.querySelectorAll(".guest-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll(".guest-filter-btn").forEach((b) => {
+            b.className = b === btn
+              ? "guest-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-[#1E4438] text-white"
+              : "guest-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-[#EFECE3] text-[#5C605A]";
+          });
+          renderGuestsList();
+        });
+      });
+
+      // Copiar enlace para WhatsApp (usando execCommand por compatibilidad iFrame)
+      document.getElementById("btn-share").addEventListener("click", () => {
+        const tempInput = document.createElement("input");
+        tempInput.value = window.location.href;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        showToast(i18n[currentLang].linkCopied);
+      });
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener("load", () => {
+      init3D();
+      animate();
+      bindEvents();
+      applyLanguage();
+      initFirebase();
+      setInterval(updateCountdown, 30000);
+    });
+  </script>
+</body>
+</html>
